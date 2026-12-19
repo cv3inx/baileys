@@ -3,7 +3,7 @@
 <p align=center>
    Enhanced and optimized Baileys v7 WhatsApp Web API engine, customized by Zireku for high-performance bot architectures.
    <br><br>
-   <a href="https://github.com/Zireku/baileys">
+   <a href="https://github.com/cv3inx/baileys">
       <img src="https://img.shields.io/badge/Engine-Baileys_v7_Zireku_Edition-1e1b4b?style=for-the-badge&logo=whatsapp&logoColor=25D366" alt="Baileys Zireku Edition" />
    </a>
    <a href="https://nodejs.org">
@@ -74,6 +74,7 @@ This build is customized and maintained by Zireku for production bot architectur
 ### Table of Contents
 
 - [Highlights](#highlights)
+- [Release 0.3.58](#release-0358)
 - [Internal Adjustments](#internal-adjustments)
 - [Messages Handling & Compatibility](#messages-handling--compatibility)
 - [Additional Message Options](#additional-message-options)
@@ -86,6 +87,7 @@ This build is customized and maintained by Zireku for production bot architectur
 - [WhatsApp IDs Explain](#whatsapp-ids-explain)
 - [Sending Messages](#sending-messages)
   - [Text](#text)
+  - [Scheduled Messages](#scheduled-messages)
   - [Mention](#mention)
   - [Reaction](#reaction)
   - [Pin Message](#pin-message)
@@ -146,6 +148,7 @@ This build is customized and maintained by Zireku for production bot architectur
   - [Community Management](#community-management)
   - [Profile Management](#profile-management)
   - [Business Management](#business-management)
+    - [Chat Assignments](#chat-assignments)
   - [Privacy Management](#privacy-management)
   - [Username Management](#username-management)
   - [USync Queries](#usync-queries)
@@ -157,6 +160,14 @@ This build is customized and maintained by Zireku for production bot architectur
 - [Try the Bot](#try-the-bot)
 - [Fork Base](#fork-base)
 - [Credits](#credits)
+
+### Release 0.3.58
+
+This fork incorporates updates from WhiskeySockets/Baileys v7.2.2 through v7.2.4.
+
+- WhatsApp Business chat assignments and fixes for pairing codes, message retries, albums, and ranged media downloads. [Upstream v7.2.2 release notes](https://github.com/WhiskeySockets/Baileys/releases/tag/v7.2.2)
+- Improved channel reactions, replies, and link previews, plus fixes for pinned chats during initial sync and media downloads through a proxy. [Upstream v7.2.3 release notes](https://github.com/WhiskeySockets/Baileys/releases/tag/v7.2.3)
+- Scheduled messages, native sticker packs, username updates, and `node:sqlite` support in `useSqliteAuthState`. The `buttons` input to `sendMessage` now sends a native-flow message. [Upstream v7.2.4 release notes](https://github.com/WhiskeySockets/Baileys/releases/tag/v7.2.4)
 
 ### Internal Adjustments
 
@@ -199,11 +210,11 @@ This build is customized and maintained by Zireku for production bot architectur
 
 ### WhatsApp Protocol Extensions
 
-Support for WhatsApp features that upstream Baileys does not expose yet. **[NEW]**
+Additional WhatsApp protocol features available in this fork.
 
 | Feature                | What it does                                                                         | Reference                                                |
 | ---------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------- |
-| **Username**           | Look up accounts by `@username`, and claim / change / remove your own                | [Username Management](#-username-management)             |
+| **Username**           | Look up accounts by `@username`, and claim / change / remove your own                | [Username Management](#username-management)              |
 | **USync protocols**    | Business profile, profile picture, About text, side list, and device feature queries | [USync Queries](#-usync-queries)                         |
 | **MEX privacy**        | Privacy settings, contact allow/deny lists, About text, contact integrity checks     | [Privacy Management](#-privacy-management)               |
 | **Interoperability**   | Cross-platform chats and groups with BirdyChat and Haiket                            | [Interoperability](#-interoperability-birdychat--haiket) |
@@ -220,44 +231,40 @@ Support for WhatsApp features that upstream Baileys does not expose yet. **[NEW]
 
 ### Installation
 
-- Via `package.json`
-
-```json
-# NPM
-"dependencies": {
- "@itsliaaa/baileys": "latest"
-}
-
-# GitHub
-"dependencies": {
- "@itsliaaa/baileys": "github:itsliaaa/baileys"
-}
-```
-
-- Via terminal
+Install `@vltcs/baileys` from the GitHub archive for the `main` branch.
 
 ```bash
-# NPM
-npm i @itsliaaa/baileys@latest
+npm install https://github.com/cv3inx/baileys/archive/refs/heads/main.tar.gz
+```
 
-# GitHub
-npm i github:itsliaaa/baileys
+To declare the dependency in `package.json`, use the same GitHub source.
+
+```json
+{
+  "dependencies": {
+    "@vltcs/baileys": "https://github.com/cv3inx/baileys/archive/refs/heads/main.tar.gz"
+  }
+}
 ```
 
 #### Import (ESM & CJS)
 
-```javascript
-// --- ESM
-import { makeWASocket } from "@itsliaaa/baileys";
+ES modules
 
-// --- CJS (tested and working on Node.js 24 )
-const { makeWASocket } = require("@itsliaaa/baileys");
+```javascript
+import { makeWASocket } from "@vltcs/baileys";
+```
+
+CommonJS on Node.js 24
+
+```javascript
+const { makeWASocket } = require("@vltcs/baileys");
 ```
 
 ### Connect to WhatsApp (Quick Step)
 
 ```javascript
-import { makeWASocket, delay, DisconnectReason, useMultiFileAuthState } from '@itsliaaa/baileys'
+import { makeWASocket, delay, DisconnectReason, useMultiFileAuthState } from '@vltcs/baileys'
 import { Boom } from '@hapi/boom'
 import pino from 'pino'
 
@@ -315,13 +322,15 @@ connectToWhatsApp()
 > [!NOTE]
 > You can use the experimental `useSingleFileAuthState` and `useSqliteAuthState` as an alternative to `useMultiFileAuthState`. However, `useSingleFileAuthState` already includes an internal caching mechanism, so there is no need to wrap `state.keys` with `makeCacheableSignalKeyStore`.
 
+On Node.js runtimes with built-in SQLite, use `useSqliteAuthState({ dbPath: "session.sqlite", driver: "node:sqlite" })`.
+
 ### Implementing Data Store
 
 > [!CAUTION]
 > I highly recommend building your own data store, as keeping an entire chat history in memory can lead to excessive RAM usage.
 
 ```javascript
-import { makeWASocket, makeInMemoryStore, delay, DisconnectReason, useMultiFileAuthState } from '@itsliaaa/baileys'
+import { makeWASocket, makeInMemoryStore, delay, DisconnectReason, useMultiFileAuthState } from '@vltcs/baileys'
 import { Boom } from '@hapi/boom'
 import pino from 'pino'
 
@@ -424,13 +433,13 @@ sock.sendMessage(
 );
 
 // --- Send a text message with a link preview
-const urlA = "https://www.npmjs.com/package/@itsliaaa/baileys";
+const urlA = "https://github.com/cv3inx/baileys";
 
 sock.sendMessage(jid, {
   text: urlA + " Check it out!",
   linkPreview: {
     "matched-text": urlA,
-    title: " @itsliaaa/baileys",
+    title: " @vltcs/baileys",
     description: "Underrated Baileys Fork",
     previewType: 0, // --- Use 1 for video playback in the link preview
     jpegThumbnail: fs.readFileSync("./path/to/image.jpg"),
@@ -438,9 +447,9 @@ sock.sendMessage(jid, {
 });
 
 // --- Send a text message with a large link preview and favicon
-import { prepareWAMessageMedia } from "@itsliaaa/baileys";
+import { prepareWAMessageMedia } from "@vltcs/baileys";
 
-const urlB = "https://www.npmjs.com/package/@itsliaaa/baileys#readme";
+const urlB = "https://github.com/cv3inx/baileys#readme";
 
 const { imageMessage: image } = await prepareWAMessageMedia(
   {
@@ -462,7 +471,7 @@ sock.sendMessage(jid, {
   text: urlB + " Check it out!",
   linkPreview: {
     "matched-text": urlB,
-    title: " @itsliaaa/baileys",
+    title: " @vltcs/baileys",
     description: "Underrated Baileys Fork",
     previewType: 0,
     jpegThumbnail: fs.readFileSync("./path/to/image.jpg"),
@@ -477,6 +486,20 @@ sock.sendMessage(jid, {
   },
 });
 ```
+
+#### Scheduled Messages
+
+Pass a future `Date` or Unix timestamp in seconds as `scheduledTimestamp` to schedule a message in a direct or group chat.
+
+```javascript
+const scheduled = await sock.sendMessage(
+  jid,
+  { text: "Time for our check-in" },
+  { scheduledTimestamp: new Date(Date.now() + 60 * 60 * 1000) },
+);
+```
+
+Before delivery, cancel a message scheduled by this socket with `await sock.unscheduleMessage(jid, scheduled.key)`.
 
 #### Mention
 
@@ -626,7 +649,7 @@ sock.sendMessage(
 const inviteCode = groupUrl.split("chat.whatsapp.com/")[1]?.split("?")[0];
 
 const groupJid = "1201111111111@g.us";
-const groupName = "@itsliaaa/baileys";
+const groupName = "@vltcs/baileys";
 
 sock.sendMessage(
   jid,
@@ -655,7 +678,7 @@ sock.sendMessage(jid, {
     url: "./path/to/image.jpg",
   },
   body: " Check my product here!",
-  footer: "@itsliaaa/baileys",
+  footer: "@vltcs/baileys",
   product: {
     currencyCode: "IDR",
     description: " Interesting product!",
@@ -663,9 +686,9 @@ sock.sendMessage(jid, {
     productId: randomUUID(),
     productImageCount: 1,
     salePriceAmount1000: 65_000_000,
-    signedUrl: "https://www.npmjs.com/package/@itsliaaa/baileys",
+    signedUrl: "https://github.com/cv3inx/baileys",
     title: " Starseed (Premium)",
-    url: "https://www.npmjs.com/package/@itsliaaa/baileys",
+    url: "https://github.com/cv3inx/baileys",
   },
   businessOwnerJid: "0@s.whatsapp.net",
 });
@@ -861,7 +884,7 @@ sock.sendMessage(jid, {
 > You can easily add syntax highlighting by importing `tokenizeCode` directly from Baileys.
 
 ```javascript
-import { tokenizeCode } from "@itsliaaa/baileys";
+import { tokenizeCode } from "@vltcs/baileys";
 
 const language = "javascript";
 const code = 'console.log("Hello, World!")';
@@ -922,7 +945,7 @@ sock.sendMessage(jid, {
     {
       text: "3. Modded Baileys",
       title: "Underrated Baileys Fork",
-      url: "https://www.npmjs.com/package/@itsliaaa/baileys",
+      url: "https://github.com/cv3inx/baileys",
     },
   ],
   footerText: "---",
@@ -1147,41 +1170,20 @@ sock.sendMessage(
 
 #### Sticker Pack
 
-> [!IMPORTANT]
-> If `sharp` or `@napi-rs/image` is not installed, the `cover` and `stickers` must already be in WebP format.
+Send a native pack to a direct or group chat using `stickerPack`. A PNG cover and WebP stickers work without image conversion dependencies.
 
 ```javascript
-sock.sendMessage(
-  jid,
-  {
-    cover: {
-      url: "./path/to/image.webp",
-    },
+await sock.sendMessage(jid, {
+  stickerPack: {
+    name: "My Sticker Pack",
+    publisher: "Lia Wynn",
+    cover: { url: "./path/to/cover.png" },
     stickers: [
-      {
-        data: {
-          url: "./path/to/image.webp",
-        },
-      },
-      {
-        data: {
-          url: "./path/to/image.webp",
-        },
-      },
-      {
-        data: {
-          url: "./path/to/image.webp",
-        },
-      },
+      { data: { url: "./path/to/sticker-one.webp" } },
+      { data: { url: "./path/to/sticker-two.webp" } },
     ],
-    name: " My Sticker Pack",
-    publisher: " Lia Wynn",
-    description: "@itsliaaa/baileys",
   },
-  {
-    quoted: message,
-  },
-);
+});
 ```
 
 ### Sending Interactive Messages
@@ -1194,7 +1196,7 @@ sock.sendMessage(
   jid,
   {
     text: " Buttons!",
-    footer: "@itsliaaa/baileys",
+    footer: "@vltcs/baileys",
     buttons: [
       {
         text: " SignUp",
@@ -1215,7 +1217,7 @@ sock.sendMessage(
       url: "./path/to/image.jpg",
     },
     caption: " Buttons and Native Flow!",
-    footer: "@itsliaaa/baileys",
+    footer: "@vltcs/baileys",
     buttons: [
       {
         text: " Rating",
@@ -1267,7 +1269,7 @@ sock.sendMessage(
   jid,
   {
     text: " List!",
-    footer: "@itsliaaa/baileys",
+    footer: "@vltcs/baileys",
     buttonText: " Select",
     title: " Hello",
     sections: [
@@ -1310,12 +1312,12 @@ sock.sendMessage(
       url: "./path/to/image.jpg",
     },
     caption: " Interactive!",
-    footer: "@itsliaaa/baileys",
+    footer: "@vltcs/baileys",
     optionText: " Select Options", // --- Optional, wrap all native flow into a single list
     optionTitle: " Select Options", // --- Optional
     offerText: " Newest Coupon!", // --- Optional, add an offer into message
-    offerCode: "@itsliaaa/baileys", // --- Optional
-    offerUrl: "https://www.npmjs.com/package/@itsliaaa/baileys", // --- Optional
+    offerCode: "@vltcs/baileys", // --- Optional
+    offerUrl: "https://github.com/cv3inx/baileys", // --- Optional
     offerExpiration: Date.now() + 3_600_000, // --- Optional
     nativeFlow: [
       {
@@ -1329,11 +1331,11 @@ sock.sendMessage(
       },
       {
         text: " Copy",
-        copy: "@itsliaaa/baileys",
+        copy: "@vltcs/baileys",
       },
       {
         text: " Source",
-        url: "https://www.npmjs.com/package/@itsliaaa/baileys",
+        url: "https://github.com/cv3inx/baileys",
         useWebview: true, // --- Optional
       },
       {
@@ -1378,7 +1380,7 @@ sock.sendMessage(
   jid,
   {
     text: " Interactive with Carousel!",
-    footer: "@itsliaaa/baileys",
+    footer: "@vltcs/baileys",
     cards: [
       {
         image: {
@@ -1389,7 +1391,7 @@ sock.sendMessage(
         nativeFlow: [
           {
             text: " Source",
-            url: "https://www.npmjs.com/package/@itsliaaa/baileys",
+            url: "https://github.com/cv3inx/baileys",
             useWebview: true,
           },
         ],
@@ -1401,13 +1403,13 @@ sock.sendMessage(
         caption: " Image 2",
         footer: " Pinterest",
         offerText: " New Coupon!",
-        offerCode: "@itsliaaa/baileys",
-        offerUrl: "https://www.npmjs.com/package/@itsliaaa/baileys",
+        offerCode: "@vltcs/baileys",
+        offerUrl: "https://github.com/cv3inx/baileys",
         offerExpiration: Date.now() + 3_600_000,
         nativeFlow: [
           {
             text: " Source",
-            url: "https://www.npmjs.com/package/@itsliaaa/baileys",
+            url: "https://github.com/cv3inx/baileys",
           },
         ],
       },
@@ -1420,8 +1422,8 @@ sock.sendMessage(
         optionText: " Select Options",
         optionTitle: " Select Options",
         offerText: " New Coupon!",
-        offerCode: "@itsliaaa/baileys",
-        offerUrl: "https://www.npmjs.com/package/@itsliaaa/baileys",
+        offerCode: "@vltcs/baileys",
+        offerUrl: "https://github.com/cv3inx/baileys",
         offerExpiration: Date.now() + 3_600_000,
         nativeFlow: [
           {
@@ -1431,7 +1433,7 @@ sock.sendMessage(
           },
           {
             text: " Source",
-            url: "https://www.npmjs.com/package/@itsliaaa/baileys",
+            url: "https://github.com/cv3inx/baileys",
           },
         ],
       },
@@ -1480,7 +1482,7 @@ sock.sendMessage(
       url: "./path/to/image.jpg",
     },
     caption: " Template!",
-    footer: "@itsliaaa/baileys",
+    footer: "@vltcs/baileys",
     templateButtons: [
       {
         text: "?? Tap Here",
@@ -1488,7 +1490,7 @@ sock.sendMessage(
       },
       {
         text: " Source",
-        url: "https://www.npmjs.com/package/@itsliaaa/baileys",
+        url: "https://github.com/cv3inx/baileys",
       },
       {
         text: " Call",
@@ -1603,7 +1605,7 @@ sock.sendMessage(
       body: " I dont know",
       thumbnail: fs.readFileSync("./path/to/image.jpg"), // --- Must in buffer format
       largeThumbnail: false, // --- Or true for bigger thumbnail
-      url: "https://www.npmjs.com/package/@itsliaaa/baileys", // --- Optional, used for WhatsApp internal thumbnail caching and direct URL
+      url: "https://github.com/cv3inx/baileys", // --- Optional, used for WhatsApp internal thumbnail caching and direct URL
     },
   },
   {
@@ -1651,7 +1653,7 @@ sock.sendMessage(
       text: " Built manually from scratch using the raw WhatsApp proto structure",
       contextInfo: {
         externalAdReply: {
-          title: "@itsliaaa/baileys",
+          title: "@vltcs/baileys",
           thumbnail: fs.readFileSync("./path/to/image.jpg"),
           sourceApp: "whatsapp",
           showAdAttribution: true,
@@ -1817,7 +1819,7 @@ console.log(" Pairing code", ":", customPairingCode);
 > Automatically use available image processing library: `sharp`, `@napi-rs/image`, or `jimp`
 
 ```javascript
-import { getImageProcessingLibrary } from "@itsliaaa/baileys";
+import { getImageProcessingLibrary } from "@vltcs/baileys";
 import { readFile } from "fs/promises";
 
 const lib = await getImageProcessingLibrary();
@@ -1868,7 +1870,7 @@ console.dir(output, { depth: null });
 
 ```javascript
 // --- Create a new one
-sock.newsletterCreate("@itsliaaa/baileys", " Fresh updates weekly");
+sock.newsletterCreate("@vltcs/baileys", " Fresh updates weekly");
 
 // --- Get info
 const metadata = sock.newsletterMetadata("1231111111111@newsletter");
@@ -1902,11 +1904,11 @@ sock.newsletterChangeOwner(
 
 // --- Update newsletter
 sock.newsletterUpdate("1231111111111@newsletter", {
-  name: "@itsliaaa/baileys",
+  name: "@vltcs/baileys",
 });
 
 // --- Change name
-sock.newsletterUpdateName("1231111111111@newsletter", " @itsliaaa/baileys");
+sock.newsletterUpdateName("1231111111111@newsletter", " @vltcs/baileys");
 
 // --- Change description
 sock.newsletterUpdateDescription(
@@ -1950,7 +1952,7 @@ sock.newsletterDelete("1231111111111@newsletter");
 
 ```javascript
 // --- Create a new one and add participants using their JIDs
-const group = sock.groupCreate("@itsliaaa/baileys", [
+const group = sock.groupCreate("@vltcs/baileys", [
   "628123456789@s.whatsapp.net",
 ]);
 console.dir(group, { depth: null });
@@ -1992,7 +1994,7 @@ sock.groupRequestParticipantsUpdate(
 );
 
 // --- Change name
-sock.groupUpdateSubject(jid, " @itsliaaa/baileys");
+sock.groupUpdateSubject(jid, " @vltcs/baileys");
 
 // --- Change description
 sock.groupUpdateDescription(jid, "Updated description");
@@ -2046,7 +2048,7 @@ const group = await sock.groupGetInviteInfo("ABC123456789");
 console.log(" Got group info from invite code", ":", group);
 
 // --- Update bot member label
-sock.updateMemberLabel(jid, "@itsliaaa/baileys");
+sock.updateMemberLabel(jid, "@vltcs/baileys");
 ```
 
 #### Community Management
@@ -2054,7 +2056,7 @@ sock.updateMemberLabel(jid, "@itsliaaa/baileys");
 ```javascript
 // --- Create a new one and add description
 const community = await sock.communityCreate(
-  "@itsliaaa/baileys",
+  "@vltcs/baileys",
   " Fresh updates weekly",
 );
 console.dir(community, { depth: null });
@@ -2097,7 +2099,7 @@ sock.communityRequestParticipantsUpdate(
 );
 
 // --- Change name
-sock.communityUpdateSubject(jid, " @itsliaaa/baileys");
+sock.communityUpdateSubject(jid, " @vltcs/baileys");
 
 // --- Change description
 sock.communityUpdateDescription(jid, "Updated description");
@@ -2271,7 +2273,7 @@ console.dir(order, { depth: null });
 await sock.updateBusinessProfile({
   address: "Jakarta, Indonesia",
   description: " Official Starseed Store",
-  websites: ["https://www.npmjs.com/package/@itsliaaa/baileys"],
+  websites: ["https://github.com/cv3inx/baileys"],
   email: "more-more@gmail.com",
   hours: {
     timezone: "Asia/Jakarta",
@@ -2296,6 +2298,19 @@ sock.addOrEditQuickReply({
 // --- Remove quick reply
 sock.removeQuickReply(timestamp);
 ```
+
+##### Chat Assignments
+
+On a WhatsApp Business account with chat assignment enabled, use `getAgents()` to list agents and `assignChat()` to assign a conversation.
+
+```javascript
+const [agent] = await sock.getAgents();
+if (agent) {
+  await sock.assignChat(jid, agent);
+}
+```
+
+Use `getChatAssignment(jid)` to read the current assignment and `unassignChat(jid)` to clear it. Listen for `chat-assignment.update` to track changes.
 
 #### Privacy Management
 
@@ -2485,7 +2500,7 @@ await sock.deleteUsername();
 USync fetches user data in bulk. Chain the protocols you need onto a single query. **[NEW]**
 
 ```javascript
-import { USyncQuery, USyncUser } from "@itsliaaa/baileys";
+import { USyncQuery, USyncUser } from "@vltcs/baileys";
 
 // --- Business profile, profile picture, and About text in one round trip
 const query = new USyncQuery()
