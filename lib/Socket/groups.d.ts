@@ -134,15 +134,9 @@ export function makeGroupsSocket(config: any): {
         jid: any;
         personaId: any;
     }[]>;
-    messageMutex: {
-        mutex(code: any): any;
-    };
-    receiptMutex: {
-        mutex(code: any): any;
-    };
-    appStatePatchMutex: {
-        mutex(code: any): any;
-    };
+    messageMutex: ReturnType<typeof import('../Utils/make-mutex.js').makeKeyedMutex>;
+    receiptMutex: ReturnType<typeof import('../Utils/make-mutex.js').makeKeyedMutex>;
+    appStatePatchMutex: ReturnType<typeof import('../Utils/make-mutex.js').makeKeyedMutex>;
     notificationMutex: {
         mutex(code: any): any;
     };
@@ -158,6 +152,18 @@ export function makeGroupsSocket(config: any): {
     updateProfilePicture: (jid: any, content: any, dimensions: any) => Promise<void>;
     removeProfilePicture: (jid: any) => Promise<void>;
     updateProfileStatus: (status: any) => Promise<void>;
+    getUsername: () => Promise<import('../Types/Username.js').UsernameInfo>;
+    removeUsername: () => Promise<void>;
+    checkUsernameAvailability: (username: string) => Promise<import('../Types/Username.js').UsernameAvailability>;
+    setUsernameKey: (key: string) => Promise<void>;
+    removeUsernameKey: () => Promise<void>;
+    fetchUsernames: (...jids: string[]) => Promise<{ id: string; username: string | null }[]>;
+    resolveUsername: (username: string, options?: { key?: string }) => Promise<import('../Types/Username.js').ResolvedUsername>;
+    getAgents: () => Promise<import('../Types/BusinessAgent.js').BusinessAgent[]>;
+    getChatAssignment: (jid: string) => Promise<import('../Types/BusinessAgent.js').BusinessAgent | undefined>;
+    getAssignedChats: (agent: string | { id: string }) => Promise<string[]>;
+    assignChat: (jid: string, agent: string | { id: string }) => Promise<void>;
+    unassignChat: (jid: string) => Promise<void>;
     updateProfileName: (name: any) => Promise<void>;
     updateBlockStatus: (jid: any, action: any) => Promise<void>;
     updateDisableLinkPreviewsPrivacy: (isPreviewsDisabled: any) => Promise<void>;

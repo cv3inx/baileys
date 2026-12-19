@@ -23,4 +23,6 @@ export * from "./companion-reg-client-utils.js";
 export * from "./identity-change-handler.js";
 export * from "./stanza-ack.js";
 export * from "./meta-ai-msmsg.js";
-//# sourceMappingURL=index.d.ts.map
+export * from './interactive-messages.js';
+export { makeKeyedMutex } from './make-mutex.js';
+export { validateUsername } from './username.js';

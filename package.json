@@ -1,6 +1,6 @@
 {
   "name": "@vltcs/baileys",
-  "version": "0.3.57",
+  "version": "0.3.58",
   "description": "Enhanced Baileys WhatsApp Web API engine optimized by Zireku for high-performance bot architectures.",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",

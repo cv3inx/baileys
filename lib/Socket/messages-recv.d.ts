@@ -1,6 +1,6 @@
 export function makeMessagesRecvSocket(config: any): {
     sendMessageAck: (node: any, errorCode: any) => Promise<void>;
-    sendRetryRequest: (node: any, forceIncludeKeys?: boolean) => Promise<void>;
+    sendRetryRequest: (node: any, forceIncludeKeys?: boolean) => Promise<boolean>;
     rejectCall: (callId: any, callFrom: any) => Promise<void>;
     fetchMessageHistory: (count: any, oldestMsgKey: any, oldestMsgTimestamp: any) => Promise<any>;
     requestPlaceholderResend: (messageKey: any, msgData: any) => Promise<any>;
@@ -23,7 +23,7 @@ export function makeMessagesRecvSocket(config: any): {
         statusJidList: any;
         statusPrivacy: any;
     }) => Promise<any>;
-    sendReceipt: (jid: any, participant: any, messageIds: any, type: any) => Promise<void>;
+    sendReceipt: (jid: any, participant: any, messageIds: any, type: any, receiptClass?: 'status') => Promise<void>;
     sendReceipts: (keys: any, type: any) => Promise<void>;
     readMessages: (keys: any) => Promise<void>;
     refreshMediaConn: (forceGet?: boolean) => Promise<any>;
@@ -51,7 +51,10 @@ export function makeMessagesRecvSocket(config: any): {
     getUSyncDevices: (jids: any, useCache: any, ignoreZeroDevices: any) => Promise<any[]>;
     updateMemberLabel: (jid: any, memberLabel: any) => Promise<any>;
     updateMediaMessage: (message: any) => Promise<any>;
-    sendMessage: (jid: any, content: any, options?: {}) => Promise<proto.WebMessageInfo | undefined>;
+    sendMessage: (jid: any, content: any, options?: import('../Types/Message.js').SendMessageOptions) => Promise<proto.WebMessageInfo | undefined>;
+    unscheduleMessage: (jid: string, key: import('../Types/Message.js').WAMessageKey) => Promise<void>;
+    downloadContentFromMessage: typeof import('../Utils/messages-media.js').downloadContentFromMessage;
+    downloadMediaMessage: typeof import('../Utils/messages.js').downloadMediaMessage;
     executeWMexQuery: (variables: any, queryId: any, dataPath: any) => Promise<any>;
     newsletterCreate: (name: any, description: any) => Promise<{
         id: any;
@@ -71,7 +74,7 @@ export function makeMessagesRecvSocket(config: any): {
     newsletterUpdate: (jid: any, updates: any) => Promise<any>;
     newsletterSubscribers: (jid: any) => Promise<any>;
     newsletterSubscribed: () => Promise<any>;
-    newsletterMetadata: (type: any, key: any) => Promise<any>;
+    newsletterMetadata: (type: any, key: any) => Promise<import('../Types/Mex.js').NewsletterMetadata | undefined>;
     newsletterFollow: (jid: any) => Promise<any>;
     newsletterUnfollow: (jid: any) => Promise<any>;
     newsletterMute: (jid: any) => Promise<any>;
@@ -215,15 +218,9 @@ export function makeMessagesRecvSocket(config: any): {
         jid: any;
         personaId: any;
     }[]>;
-    messageMutex: {
-        mutex(code: any): any;
-    };
-    receiptMutex: {
-        mutex(code: any): any;
-    };
-    appStatePatchMutex: {
-        mutex(code: any): any;
-    };
+    messageMutex: ReturnType<typeof import('../Utils/make-mutex.js').makeKeyedMutex>;
+    receiptMutex: ReturnType<typeof import('../Utils/make-mutex.js').makeKeyedMutex>;
+    appStatePatchMutex: ReturnType<typeof import('../Utils/make-mutex.js').makeKeyedMutex>;
     notificationMutex: {
         mutex(code: any): any;
     };
@@ -238,6 +235,18 @@ export function makeMessagesRecvSocket(config: any): {
     updateProfilePicture: (jid: any, content: any, dimensions: any) => Promise<void>;
     removeProfilePicture: (jid: any) => Promise<void>;
     updateProfileStatus: (status: any) => Promise<void>;
+    getUsername: () => Promise<import('../Types/Username.js').UsernameInfo>;
+    removeUsername: () => Promise<void>;
+    checkUsernameAvailability: (username: string) => Promise<import('../Types/Username.js').UsernameAvailability>;
+    setUsernameKey: (key: string) => Promise<void>;
+    removeUsernameKey: () => Promise<void>;
+    fetchUsernames: (...jids: string[]) => Promise<{ id: string; username: string | null }[]>;
+    resolveUsername: (username: string, options?: { key?: string }) => Promise<import('../Types/Username.js').ResolvedUsername>;
+    getAgents: () => Promise<import('../Types/BusinessAgent.js').BusinessAgent[]>;
+    getChatAssignment: (jid: string) => Promise<import('../Types/BusinessAgent.js').BusinessAgent | undefined>;
+    getAssignedChats: (agent: string | { id: string }) => Promise<string[]>;
+    assignChat: (jid: string, agent: string | { id: string }) => Promise<void>;
+    unassignChat: (jid: string) => Promise<void>;
     updateProfileName: (name: any) => Promise<void>;
     updateBlockStatus: (jid: any, action: any) => Promise<void>;
     updateDisableLinkPreviewsPrivacy: (isPreviewsDisabled: any) => Promise<void>;

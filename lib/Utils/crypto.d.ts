@@ -37,4 +37,5 @@ export function signedKeyPair(identityKeyPair: any, keyId: any): {
     signature: any;
     keyId: any;
 };
-//# sourceMappingURL=crypto.d.ts.map
+export function hkdf(buffer: Uint8Array, expandedLength: number, options: { salt?: Uint8Array; info?: string }): Uint8Array;
+export function md5(buffer: Uint8Array): Uint8Array;

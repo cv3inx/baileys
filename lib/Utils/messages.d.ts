@@ -39,7 +39,13 @@ export function updateMessageWithReaction(msg: any, reaction: any): void;
 export function updateMessageWithPollUpdate(msg: any, update: any): void;
 export function updateMessageWithEventResponse(msg: any, update: any): void;
 export function aggregateMessageKeysNotFromMe(keys: any): any[];
-export function downloadMediaMessage(message: any, type: any, options: any, ctx: any): Promise<any>;
+export interface MediaReuploadContext {
+    logger: any;
+    reuploadRequest(message: proto.IWebMessageInfo): Promise<proto.IWebMessageInfo>;
+    fetchAgent?: import('./messages-media.js').MediaDownloadOptions['agent'];
+}
+export function downloadMediaMessage(message: proto.IWebMessageInfo, type: 'buffer', options?: import('./messages-media.js').MediaDownloadOptions, ctx?: MediaReuploadContext): Promise<Buffer | null>;
+export function downloadMediaMessage(message: proto.IWebMessageInfo, type: 'stream', options?: import('./messages-media.js').MediaDownloadOptions, ctx?: MediaReuploadContext): Promise<import('node:stream').Readable | null>;
 export function assertMediaContent(content: any): any;
 export function shouldIncludeBizBinaryNode(message: any): boolean;
 import { proto } from '../../WAProto/index.js';

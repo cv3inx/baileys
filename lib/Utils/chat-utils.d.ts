@@ -62,7 +62,8 @@ export function decodeSyncdPatch(msg: any, name: any, initialState: any, getAppS
 export function extractSyncdPatches(result: any, options: any): Promise<{}>;
 export function downloadExternalBlob(blob: any, options: any): Promise<any>;
 export function downloadExternalPatch(blob: any, options: any): Promise<proto.SyncdMutations>;
-export function decodeSyncdSnapshot(name: any, snapshot: any, getAppStateSyncKey: any, minimumVersionNumber: any, validateMacs: boolean | undefined, logger: any): Promise<{
+export function isAssignmentMutation(mutation: { index: readonly string[] }): boolean;
+export function decodeSyncdSnapshot(name: any, snapshot: any, getAppStateSyncKey: any, minimumVersionNumber: any, validateMacs: boolean | undefined, logger: any, trackAssignment?: (mutation: any, fresh: boolean) => void, strict?: boolean): Promise<{
     state: {
         version: number;
         hash: any;
@@ -70,7 +71,7 @@ export function decodeSyncdSnapshot(name: any, snapshot: any, getAppStateSyncKey
     };
     mutationMap: {};
 }>;
-export function decodePatches(name: any, syncds: any, initial: any, getAppStateSyncKey: any, options: any, minimumVersionNumber: any, logger: any, validateMacs?: boolean): Promise<{
+export function decodePatches(name: any, syncds: any, initial: any, getAppStateSyncKey: any, options: any, minimumVersionNumber: any, logger: any, validateMacs?: boolean, trackAssignment?: (mutation: any, fresh: boolean) => void, strict?: boolean): Promise<{
     state: any;
     mutationMap: {};
 }>;

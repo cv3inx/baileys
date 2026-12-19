@@ -9,4 +9,24 @@ export const WAMessageStubType: typeof proto.WebMessageInfo.StubType;
 export const WAMessageStatus: typeof proto.WebMessageInfo.Status;
 export const WAMessageAddressingMode: any;
 import { proto } from '../../WAProto/index.js';
-//# sourceMappingURL=Message.d.ts.map
+import type { Readable } from 'node:stream';
+export type WAMediaUpload = Buffer | { stream: Readable } | { url: URL | string };
+export type WALocationMessage = proto.Message.ILocationMessage;
+export type WAMessage = proto.IWebMessageInfo;
+export type WAMessageKey = proto.IMessageKey & { server_id?: string; remoteJidAlt?: string; participantAlt?: string };
+export type StickerPackSticker = { data: WAMediaUpload; emojis?: string[]; accessibilityLabel?: string };
+export type StickerPackOptions = {
+    name: string;
+    publisher: string;
+    cover: WAMediaUpload;
+    stickers: StickerPackSticker[];
+    description?: string;
+    packId?: string;
+};
+export type MessageUpsertType = 'append' | 'notify';
+export interface SendMessageOptions {
+    /** A future Date or Unix timestamp in seconds. For direct and group text, photos and videos. */
+    scheduledTimestamp?: Date | number;
+    quoted?: WAMessage;
+    [option: string]: unknown;
+}

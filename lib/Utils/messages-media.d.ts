@@ -1,3 +1,23 @@
+import type { Agent } from 'node:http';
+import type { Readable } from 'node:stream';
+
+type FetchDispatcher = { dispatch(...args: any[]): unknown };
+export interface MediaHttpOptions {
+    agent?: Agent | FetchDispatcher;
+    dispatcher?: FetchDispatcher;
+    headers?: HeadersInit;
+    signal?: AbortSignal;
+    isAllowedRedirect?: (url: URL) => boolean;
+    [option: string]: unknown;
+}
+export interface MediaDownloadOptions {
+    startByte?: number;
+    endByte?: number;
+    host?: string;
+    agent?: MediaHttpOptions['agent'];
+    options?: MediaHttpOptions;
+}
+
 /** generates all the keys required to encrypt/decrypt & sign a media message */
 export function getMediaKeys(buffer: any, mediaType: any): Promise<{
     iv: any;
@@ -46,8 +66,13 @@ export function getStream(item: any, opts: any): Promise<{
     stream: any;
     type: string;
 }>;
-export function getHttpStream(url: any, options?: {}): Promise<any>;
-export function encryptedStream(media: any, mediaType: any, { logger, saveOriginalFileIfRequired, opts }?: {}): Promise<{
+export function getHttpStream(url: string | URL, options?: MediaHttpOptions): Promise<Readable>;
+export function encryptedStream(media: any, mediaType: any, options?: {
+    logger?: any;
+    saveOriginalFileIfRequired?: boolean;
+    opts?: MediaHttpOptions & { maxContentLength?: number };
+    mediaKey?: Uint8Array;
+}): Promise<{
     mediaKey: any;
     originalFilePath: any;
     encFilePath: any;
@@ -58,15 +83,18 @@ export function encryptedStream(media: any, mediaType: any, { logger, saveOrigin
 }>;
 export const DEF_MEDIA_HOST: "mmg.whatsapp.net";
 export function getUrlFromDirectPath(directPath: any, host?: string): string;
-export function downloadContentFromMessage({ mediaKey, directPath, url }: {
-    mediaKey: any;
-    directPath: any;
-    url: any;
-}, type: any, opts?: {}): Promise<any>;
-export function downloadEncryptedContent(downloadUrl: any, { cipherKey, iv }: {
-    cipherKey: any;
-    iv: any;
-}, { startByte, endByte, options }?: {}): Promise<any>;
+export function isWhatsAppMediaHost(host: string): boolean;
+export function isAnimatedWebp(buffer: Buffer): boolean;
+export function downloadContentFromMessage(message: {
+    mediaKey?: Uint8Array | string | null;
+    directPath?: string | null;
+    url?: string | null;
+}, type: string, opts?: MediaDownloadOptions): Promise<Readable>;
+export function downloadEncryptedContent(downloadUrl: string | URL, keys: {
+    cipherKey: Uint8Array;
+    iv: Uint8Array;
+    macKey?: Uint8Array;
+}, options?: MediaDownloadOptions): Promise<Readable>;
 export function uploadWithNodeHttp({ url, filePath, headers, timeoutMs, agent }: {
     url: any;
     filePath: any;

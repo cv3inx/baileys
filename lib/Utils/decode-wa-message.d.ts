@@ -80,6 +80,7 @@ export function decryptMessageNode(stanza: any, meId: any, meLid: any, repositor
     };
     category: any;
     author: any;
+    getRetryReason(): number | undefined;
     decrypt(): Promise<void>;
 };
 //# sourceMappingURL=decode-wa-message.d.ts.map

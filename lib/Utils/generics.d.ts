@@ -61,4 +61,7 @@ export function getCallStatusFromNode({ tag, attrs }: {
 }): string;
 export function getCodeFromWSError(error: any): number;
 export function isWABusinessPlatform(platform: any): boolean;
-//# sourceMappingURL=generics.d.ts.map
+export function normalizePairingCode(code: unknown): string;
+export function invalidPairingCodeChars(code: unknown): string[];
+export const PAIRING_CODE_ALPHABET: string;
+export function runDetached(work: () => unknown, logger?: { error?: (context: Record<string, unknown>, message: string) => void }, context?: Record<string, unknown>): void;

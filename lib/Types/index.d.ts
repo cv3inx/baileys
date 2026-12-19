@@ -11,4 +11,8 @@ export * from "./Call.js";
 export * from "./Signal.js";
 export * from "./Mex.js";
 export const DisconnectReason: any;
-//# sourceMappingURL=index.d.ts.map
+export * from './Label.js';
+export * from './LabelAssociation.js';
+export * from './Username.js';
+export * from './BusinessAgent.js';
+export * from './Interactive.js';

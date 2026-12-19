@@ -50,6 +50,7 @@ export class MessageRetryManager {
      * Get retry count for a message
      */
     getRetryCount(messageId: any): any;
+    restoreRetryCount(messageId: string, retryCount: number): void;
     /**
      * Check if message has exceeded maximum retry attempts
      */
@@ -57,7 +58,7 @@ export class MessageRetryManager {
     /**
      * Mark retry as successful
      */
-    markRetrySuccess(messageId: any): void;
+    markRetrySuccess(messageId: any, destination?: string): void;
     /**
      * Mark retry as failed
      */
