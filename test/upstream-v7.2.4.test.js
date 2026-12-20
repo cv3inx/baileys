@@ -67,6 +67,30 @@ function makeOfflineSocket(t, getReply, initialKeys = {}, configureCreds = () =>
     return { socket, sent };
 }
 
+test('legacy socket mutex calls keep exclusive ordering without a deprecation warning', async t => {
+    const { socket } = makeOfflineSocket(t, () => undefined);
+    const emitWarning = t.mock.method(process, 'emitWarning', () => {});
+    for (const mutex of [socket.messageMutex, socket.receiptMutex, socket.appStatePatchMutex]) {
+        const order = [];
+        let release;
+        const pending = new Promise(resolve => { release = resolve; });
+        const active = mutex.mutex('first-key', async () => {
+            await pending;
+            order.push('active');
+        });
+        const legacy = mutex.mutex(() => order.push('legacy'));
+        const next = mutex.mutex('second-key', () => order.push('next'));
+
+        await setImmediate();
+        const orderWhileBlocked = order.slice();
+        release();
+        await Promise.all([active, legacy, next]);
+        assert.deepEqual(orderWhileBlocked, []);
+        assert.deepEqual(order, ['active', 'legacy', 'next']);
+    }
+    assert.equal(emitWarning.mock.calls.some(call => call.arguments[1]?.code === 'BAILEYS_UNKEYED_MUTEX'), false);
+});
+
 test('scheduled sends wait for an ack and publish their own message on the post notification', async t => {
     const jid = '7001@g.us';
     const { socket, sent } = makeOfflineSocket(t, node => node.tag === 'message' ? {
